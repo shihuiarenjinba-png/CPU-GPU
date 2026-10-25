@@ -27,6 +27,8 @@ On branch pushes matching codex/**, GitHub Actions runs unit tests and builds an
 
 Commercial release is **HOLD** pending real hardware QA, licensing audit, signing, screenshots and Store identity confirmation.
 
+Partner Center identity is now recorded in `store/store_identity.json`, and the fail-closed Store build is separate from the QA-only packager. The build remains **HOLD** until an owner-approved Store Version replaces `UNKNOWN_HOLD`; physical installed-package notification QA, WACK, a public privacy URL, and final Store screenshots also remain required.
+
 ## Privacy
 
 There is no network module or telemetry. Only a user-selected CSV export persists, containing summary metrics, never file contents or process names. On-screen local process names can still be sensitive. No process command lines or usernames are collected.

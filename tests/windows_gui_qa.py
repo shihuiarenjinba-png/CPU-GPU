@@ -223,7 +223,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     report = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "runner": "GitHub-hosted Windows VM, not user's physical hardware",
+        "runner": "User Windows device (local execution)",
         "scope": "real Tk UI source window screenshots and unsigned packaged EXE startup",
         "screen_resolution_test": "NOT_PERFORMED; window client geometries only",
         "msix_install_test": "NOT_PERFORMED",

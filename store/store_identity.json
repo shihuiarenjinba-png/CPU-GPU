@@ -1,0 +1,18 @@
+{
+  "product": "CPU-GPU",
+  "repository": "shihuiarenjinba-png/CPU-GPU",
+  "qa_baseline_head": "8a5a6316c74efcc4e56c9b387a0b7c073ea95785",
+  "display_name": "CPU-GPU",
+  "description": "Local CPU, memory, disk and supported NVIDIA GPU monitoring with configurable alerts.",
+  "identity_name": "OkinawaDesktopTools.CPU-GPU",
+  "publisher": "CN=46263F21-A700-41DB-8C9B-114C22FB82FC",
+  "publisher_display_name": "Okinawa Desktop Tools",
+  "store_product_id": "9P8RHDR256TM",
+  "pfn": "OkinawaDesktopTools.CPU-GPU_j8yefg9jgfh58",
+  "sid": "S-1-15-2-3090430751-4141999385-3821787980-1389464182-3318916749-749704360-3507436274",
+  "store_version": "UNKNOWN_HOLD",
+  "app_id": "App",
+  "exe_name": "CPU_GPU_Monitor.exe",
+  "accent": "#47DAFF",
+  "glyph": "C"
+}
