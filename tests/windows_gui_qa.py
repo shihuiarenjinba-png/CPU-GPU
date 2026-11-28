@@ -87,21 +87,54 @@ def source_ui(kind: str, folder: Path) -> dict:
             assert panel.log.size() == 0, "Alert history must start empty"
             assert not panel.toasts, "OS notifications must start OFF by default"
             was_enabled, was_engine = panel.enabled, panel.engine
+            prior_sample = controller.last
             panel.enabled = True
             panel.toasts = False
-            panel.engine = AlertEngine([Rule("synthetic_qa", "cpu_percent", 50, 0)])
-            panel.on_sample({"cpu_percent": 99})
+            panel.engine = AlertEngine([
+                Rule("synthetic_cpu_warning", "cpu_percent", 50, 1, level="warning"),
+                Rule("synthetic_ram_critical", "ram_percent", 70, 0, level="critical"),
+            ])
+            controller.last = {"cpu_percent": 99, "ram_percent": 99}
+            panel.on_sample(controller.last)
+            controller.refresh()
             root.update()
-            assert panel.log.size() == 1, "Synthetic threshold did not trigger in-app alert"
-            panel.on_sample({"cpu_percent": 99})
-            assert panel.log.size() == 1, "Notification cooldown did not suppress repeat"
-            panel.on_sample({"cpu_percent": 0})
-            assert panel.log.size() == 2, "Recovery event not rendered"
-            result["synthetic_in_app_alert_and_recovery"] = "PASS"
+            assert panel.log.size() == 1, "Sustained CPU rule triggered before its duration"
+            assert panel.active_metric_severities() == {"ram": "critical"}
+            assert controller.metric_cards["cpu"].cget("style") == "Card.TFrame"
+            time.sleep(1.1)
+            panel.on_sample(controller.last)
+            controller.refresh()
+            root.update()
+            assert panel.log.size() == 2, "Sustained CPU threshold did not trigger"
+            assert panel.active_metric_severities() == {"cpu": "warning", "ram": "critical"}
+            assert controller.metric_cards["cpu"].cget("style") == "Warning.Card.TFrame"
+            assert controller.values["cpu"].cget("style") == "Warning.Value.TLabel"
+            assert controller.metric_cards["ram"].cget("style") == "Critical.Card.TFrame"
+            assert controller.values["ram"].cget("style") == "Critical.Value.TLabel"
+            root.geometry("1024x768+8+8")
+            root.update()
+            result["synthetic_warning_screenshot"] = capture(
+                int(user32.GetParent(root.winfo_id())) or root.winfo_id(),
+                folder / "source_cpu_synthetic_alert_colors.png")
+            panel.on_sample({"cpu_percent": 99, "ram_percent": 99})
+            controller.refresh()
+            assert panel.log.size() == 2, "Notification cooldown did not suppress repeat"
+            panel.on_sample({"cpu_percent": 0, "ram_percent": 0})
+            controller.refresh()
+            root.update()
+            assert panel.log.size() == 4, "Recovery events not rendered"
+            assert panel.active_metric_severities() == {}
+            assert controller.metric_cards["cpu"].cget("style") == "Card.TFrame"
+            assert controller.values["cpu"].cget("style") == "AccentValue.TLabel"
+            assert controller.metric_cards["ram"].cget("style") == "Card.TFrame"
+            assert controller.values["ram"].cget("style") == "Value.TLabel"
+            result["synthetic_threshold_color_alert_cooldown_and_recovery"] = "PASS"
             for win in root.winfo_children():
                 if isinstance(win, tk.Toplevel):
                     win.destroy()
             panel.enabled, panel.engine = was_enabled, was_engine
+            controller.last = prior_sample
+            controller.refresh()
         else:
             assert not controller.running, "Whisper should open idle"
             result["start_stop"] = "idle / no model supplied"
@@ -223,7 +256,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     report = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "runner": "GitHub-hosted Windows VM, not user's physical hardware",
+        "runner": "User Windows device (local execution)",
         "scope": "real Tk UI source window screenshots and unsigned packaged EXE startup",
         "screen_resolution_test": "NOT_PERFORMED; window client geometries only",
         "msix_install_test": "NOT_PERFORMED",

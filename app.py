@@ -19,6 +19,7 @@ WORDS = {
         "off": "停止中（自動計測しません）", "on": "計測中（2秒ごと）",
         "cpu": "CPU使用率", "ram": "メモリ使用率", "disk": "ディスク使用率",
         "gpu": "GPU使用率（NVIDIA GPU 0のみ）", "vram": "VRAM使用量",
+        "alert_warning": "注意中", "alert_critical": "重大警告",
         "temp": "GPU温度", "unsupported": "取得不可", "history": "履歴件数",
         "process_head": "PID    メモリ(MiB)    プロセス名", "notice":
         "GPU値は対応するnvidia-smiがある場合のみ表示。CPU温度は未対応。\n"
@@ -33,6 +34,7 @@ WORDS = {
         "off": "Stopped (no automatic sampling)", "on": "Running (every 2 seconds)",
         "cpu": "CPU usage", "ram": "RAM usage", "disk": "Disk usage",
         "gpu": "GPU usage (NVIDIA GPU 0 only)", "vram": "VRAM used",
+        "alert_warning": "WARNING", "alert_critical": "CRITICAL",
         "temp": "GPU temperature", "unsupported": "Unavailable", "history": "History samples",
         "process_head": "PID    RAM(MiB)    Process name", "notice":
         "GPU readings require compatible nvidia-smi. CPU temperature is unsupported.\n"
@@ -58,8 +60,8 @@ class Application:
 
         self.hero_title, self.hero_subtitle = header(
             root, "●  SYSTEM / PERFORMANCE", "CPU / GPU MONITOR",
-            "リアルタイム・ローカル診断  /  HARDWARE TELEMETRY",
-            right="LOCAL  •  READ ONLY")
+            "PCの状態をひと目で。データは端末内に。",
+            right="LOCAL  •  USER CONTROLLED")
         bar = ttk.Frame(root, style="Toolbar.TFrame", padding=(14, 10))
         bar.pack(fill="x")
         self.start_button = ttk.Button(bar, command=self.start, style="Primary.TButton")
@@ -91,6 +93,8 @@ class Application:
 
         self.values = {}
         self.row_labels = {}
+        self.metric_cards = {}
+        self.metric_base_value_styles = {}
         cards = ttk.Frame(self.overview_tab, style="Panel.TFrame")
         cards.pack(fill="both", expand=True)
         for col in range(3):
@@ -100,6 +104,10 @@ class Application:
             frame.grid(row=idx // 3, column=idx % 3, sticky="nsew", padx=5, pady=5)
             self.row_labels[name] = label
             self.values[name] = value
+            self.metric_cards[name] = frame
+            self.metric_base_value_styles[name] = ("AccentValue.TLabel"
+                                                   if name in {"cpu", "gpu", "history"}
+                                                   else "Value.TLabel")
         self.live_chart = tk.Canvas(self.overview_tab, height=135, background=SOFT,
                                     highlightthickness=1, highlightbackground="#30425A")
         self.live_chart.pack(fill="x", pady=(9, 0))
@@ -119,7 +127,7 @@ class Application:
 
     def translate(self):
         self.root.title(self.w("title"))
-        self.hero_subtitle.configure(text=("リアルタイム・ローカル診断  /  HARDWARE TELEMETRY" if self.lang == "ja" else "Local real-time diagnostics  /  HARDWARE TELEMETRY"))
+        self.hero_subtitle.configure(text=("PCの状態をひと目で。データは端末内に。" if self.lang == "ja" else "Your PC at a glance. Your data stays on device."))
         self.start_button.configure(text=self.w("start"))
         self.stop_button.configure(text=self.w("stop"))
         self.export_button.configure(text=self.w("export"))
@@ -170,6 +178,7 @@ class Application:
         self.values["temp"].configure(text=f"{temperature:.1f} °C"
                                        if isinstance(temperature, (int, float)) else missing)
         self.values["history"].configure(text=str(len(self.monitor.history)))
+        self.update_alert_visuals()
         lines = [f"{p['pid']:<9} {p['memory_mib']:>10.1f}    {p['name']}"
                  for p in d.get("top_processes", [])]
         self.process_text.configure(state="normal")
@@ -177,6 +186,23 @@ class Application:
         self.process_text.insert("1.0", "\n".join(lines))
         self.process_text.configure(state="disabled")
         self.draw_live_chart()
+
+    def update_alert_visuals(self):
+        severities = self.alert_panel.active_metric_severities()
+        for key, card in self.metric_cards.items():
+            caption = self.row_labels[key]
+            value = self.values[key]
+            level = severities.get(key)
+            if level not in {"warning", "critical"}:
+                card.configure(style="Card.TFrame")
+                caption.configure(text=self.w(key), style="Caption.TLabel")
+                value.configure(style=self.metric_base_value_styles[key])
+                continue
+            label = self.w("alert_warning" if level == "warning" else "alert_critical")
+            card.configure(style=f"{level.title()}.Card.TFrame")
+            caption.configure(text=f"{self.w(key)}  •  {label}",
+                              style=f"{level.title()}.Caption.TLabel")
+            value.configure(style=f"{level.title()}.Value.TLabel")
 
     def draw_live_chart(self):
         draw_telemetry(self.live_chart, self.monitor.history,

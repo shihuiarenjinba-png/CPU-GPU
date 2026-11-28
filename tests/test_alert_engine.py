@@ -126,6 +126,15 @@ class AlertEngineTests(unittest.TestCase):
         self.assertTrue(any(r.metric == "ai_candidate_present" for r in rules))
         self.assertFalse(next(r.enabled for r in rules if r.metric == "gpu_percent"))
 
+    def test_active_rules_track_warning_display_and_recovery(self):
+        rule = Rule("cpu", "cpu_percent", 50, 0, level="critical")
+        eng = AlertEngine([rule])
+        self.assertEqual(eng.active_rules(), ())
+        self.assertEqual(eng.process({"cpu_percent": 80}, now=10)[0].kind, "ALERT")
+        self.assertEqual(eng.active_rules(), (rule,))
+        self.assertEqual(eng.process({"cpu_percent": 20}, now=11)[0].kind, "RECOVERED")
+        self.assertEqual(eng.active_rules(), ())
+
 
 if __name__ == "__main__":
     unittest.main()

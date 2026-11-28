@@ -5,3 +5,4 @@ build/
 dist/
 *.spec
 *.csv
+store/release_out/
