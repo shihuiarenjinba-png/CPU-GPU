@@ -91,14 +91,21 @@ def source_ui(kind: str, folder: Path) -> dict:
             panel.enabled = True
             panel.toasts = False
             panel.engine = AlertEngine([
-                Rule("synthetic_cpu_warning", "cpu_percent", 50, 0, level="warning"),
+                Rule("synthetic_cpu_warning", "cpu_percent", 50, 1, level="warning"),
                 Rule("synthetic_ram_critical", "ram_percent", 70, 0, level="critical"),
             ])
             controller.last = {"cpu_percent": 99, "ram_percent": 99}
             panel.on_sample(controller.last)
             controller.refresh()
             root.update()
-            assert panel.log.size() == 2, "Synthetic thresholds did not trigger in-app alerts"
+            assert panel.log.size() == 1, "Sustained CPU rule triggered before its duration"
+            assert panel.active_metric_severities() == {"ram": "critical"}
+            assert controller.metric_cards["cpu"].cget("style") == "Card.TFrame"
+            time.sleep(1.1)
+            panel.on_sample(controller.last)
+            controller.refresh()
+            root.update()
+            assert panel.log.size() == 2, "Sustained CPU threshold did not trigger"
             assert panel.active_metric_severities() == {"cpu": "warning", "ram": "critical"}
             assert controller.metric_cards["cpu"].cget("style") == "Warning.Card.TFrame"
             assert controller.values["cpu"].cget("style") == "Warning.Value.TLabel"
