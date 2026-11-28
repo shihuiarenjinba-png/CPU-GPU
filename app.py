@@ -58,8 +58,8 @@ class Application:
 
         self.hero_title, self.hero_subtitle = header(
             root, "●  SYSTEM / PERFORMANCE", "CPU / GPU MONITOR",
-            "リアルタイム・ローカル診断  /  HARDWARE TELEMETRY",
-            right="LOCAL  •  READ ONLY")
+            "PCの状態をひと目で。データは端末内に。",
+            right="LOCAL  •  USER CONTROLLED")
         bar = ttk.Frame(root, style="Toolbar.TFrame", padding=(14, 10))
         bar.pack(fill="x")
         self.start_button = ttk.Button(bar, command=self.start, style="Primary.TButton")
@@ -119,7 +119,7 @@ class Application:
 
     def translate(self):
         self.root.title(self.w("title"))
-        self.hero_subtitle.configure(text=("リアルタイム・ローカル診断  /  HARDWARE TELEMETRY" if self.lang == "ja" else "Local real-time diagnostics  /  HARDWARE TELEMETRY"))
+        self.hero_subtitle.configure(text=("PCの状態をひと目で。データは端末内に。" if self.lang == "ja" else "Your PC at a glance. Your data stays on device."))
         self.start_button.configure(text=self.w("start"))
         self.stop_button.configure(text=self.w("stop"))
         self.export_button.configure(text=self.w("export"))
