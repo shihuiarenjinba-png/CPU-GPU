@@ -186,6 +186,20 @@ class AlertPanel:
     def w(self, key):
         return MESSAGES[self.get_lang()][key]
 
+    def active_metric_severities(self):
+        cards = {
+            "cpu_percent": "cpu", "ai_cpu_high": "cpu",
+            "ram_percent": "ram", "disk_percent": "disk",
+            "gpu_percent": "gpu", "vram_free_mib": "vram",
+        }
+        rank = {"warning": 1, "critical": 2}
+        active = {}
+        for rule in self.engine.active_rules():
+            card = cards.get(rule.metric)
+            if card and rank.get(rule.level, 0) > rank.get(active.get(card, ""), 0):
+                active[card] = rule.level
+        return active
+
     def metrics(self):
         names = METRIC_TEXT[self.get_lang()]
         return {v: k for k, v in names.items()

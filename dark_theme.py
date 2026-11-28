@@ -19,6 +19,7 @@ SOFT = "#0C1523"
 CYAN = "#47DAFF"
 PURPLE = "#B79AFF"
 AMBER = "#FFC27A"
+RED = "#FF6B81"
 GREEN = "#77E4AD"
 FONT = "Segoe UI"
 MONO = "Consolas"
@@ -54,6 +55,18 @@ def apply_theme(root: tk.Tk, accent: str = CYAN) -> ttk.Style:
                     font=(MONO, 19, "bold"))
     style.configure("AccentValue.TLabel", background=CARD, foreground=accent,
                     font=(MONO, 19, "bold"))
+    style.configure("Warning.Value.TLabel", background="#302718", foreground=AMBER,
+                    font=(MONO, 19, "bold"))
+    style.configure("Critical.Value.TLabel", background="#321D27", foreground=RED,
+                    font=(MONO, 19, "bold"))
+    style.configure("Warning.Caption.TLabel", background="#302718", foreground=AMBER,
+                    font=(FONT, 10, "bold"))
+    style.configure("Critical.Caption.TLabel", background="#321D27", foreground=RED,
+                    font=(FONT, 10, "bold"))
+    style.configure("Warning.Card.TFrame", background="#302718", relief="solid",
+                    borderwidth=2, bordercolor=AMBER)
+    style.configure("Critical.Card.TFrame", background="#321D27", relief="solid",
+                    borderwidth=2, bordercolor=RED)
     style.configure("PanelText.TLabel", background=SURFACE, foreground=MUTED,
                     font=(FONT, 10))
     style.configure("Hint.TLabel", background=BG, foreground=MUTED,

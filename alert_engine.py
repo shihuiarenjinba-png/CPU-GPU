@@ -148,6 +148,11 @@ class AlertEngine:
     def clear_runtime(self):
         self._state.clear()
 
+    def active_rules(self) -> tuple[Rule, ...]:
+        """Return rules currently over threshold after their persistence duration."""
+        return tuple(rule for rule in self.rules
+                     if rule.enabled and self._state.get(rule.id, {}).get("active", False))
+
     def snooze(self, minutes: int = 10, *, now: float | None = None):
         if minutes not in (10, 30, 60):
             raise ValueError("Only 10, 30, 60 minute snooze options")
