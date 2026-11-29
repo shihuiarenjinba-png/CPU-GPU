@@ -17,12 +17,15 @@ class MonitorTests(unittest.TestCase):
     def test_nvidia_measured_and_shell_free(self):
         runner = Mock(return_value=SimpleNamespace(
             returncode=0, stdout="42, 512, 4096, 57\n", stderr=""))
-        result = core.gpu_snapshot(which=lambda _: "nvidia-smi.exe", runner=runner)
+        with patch("monitor_core.sys.platform", "win32"), \
+             patch("monitor_core.subprocess.CREATE_NO_WINDOW", 0x08000000, create=True):
+            result = core.gpu_snapshot(which=lambda _: "nvidia-smi.exe", runner=runner)
         self.assertEqual(result["gpu_percent"], 42.0)
         self.assertEqual(result["gpu_temp_c"], 57.0)
         self.assertEqual(result["gpu_status"], "MEASURED_NVIDIA_GPU_0")
         self.assertEqual(runner.call_args.args[0][0], "nvidia-smi.exe")
         self.assertEqual(runner.call_args.kwargs["timeout"], 3)
+        self.assertEqual(runner.call_args.kwargs["creationflags"], 0x08000000)
 
     def test_nvidia_bad_output_is_not_fabricated(self):
         runner = Mock(return_value=SimpleNamespace(returncode=1, stdout="", stderr="bad"))

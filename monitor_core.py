@@ -5,6 +5,7 @@ import csv
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from collections import deque
@@ -33,7 +34,12 @@ def gpu_snapshot(*, which=shutil.which, runner=subprocess.run) -> dict:
     cmd = [executable, "--query-gpu=utilization.gpu,memory.used,memory.total,temperature.gpu",
            "--format=csv,noheader,nounits"]
     try:
-        result = runner(cmd, capture_output=True, text=True, timeout=3, check=False)
+        options = {"capture_output": True, "text": True, "timeout": 3, "check": False}
+        if sys.platform == "win32":
+            # nvidia-smi is a console executable. A GUI app must not spawn a
+            # visible console (which can steal focus while the user is typing).
+            options["creationflags"] = subprocess.CREATE_NO_WINDOW
+        result = runner(cmd, **options)
         if result.returncode != 0 or not result.stdout.strip():
             return empty
         fields = next(csv.reader(result.stdout.splitlines()))
