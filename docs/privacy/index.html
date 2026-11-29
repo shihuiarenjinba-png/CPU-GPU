@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050a12">
+  <meta name="description" content="CPU-GPU privacy notice in English and Japanese.">
+  <title>CPU-GPU | Privacy / プライバシー</title>
+  <style>
+    :root{color-scheme:dark;--bg:#050a12;--panel:#101e31;--line:#203650;--text:#edf5ff;--muted:#a6bbd2;--accent:#47daff}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#102943 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.7 "Segoe UI",system-ui,sans-serif}
+    main{width:min(920px,calc(100% - 32px));margin:50px auto 80px}.hero,.policy{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,42px);box-shadow:0 20px 65px #0005}.hero{border-top:3px solid var(--accent)}.eyebrow{color:var(--accent);font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(2rem,7vw,3.4rem);line-height:1.1;margin:.35em 0}h2{color:var(--accent);font-size:1.55rem;margin-top:0}h3{font-size:1.1rem;margin-bottom:.25em}p,li{color:var(--muted)}a{color:var(--accent)}.meta{font-size:.9rem}.policy{margin-top:20px}.rule{height:1px;background:var(--line);margin:28px 0}footer{color:var(--muted);font-size:.85rem;margin:18px 8px}
+  </style>
+</head>
+<body><main>
+  <header class="hero"><div class="eyebrow">Okinawa Desktop Tools · Local-first</div><h1>CPU-GPU</h1><p>Privacy notice / プライバシー通知</p><p class="meta">Last updated / 最終更新: 2026-11-29</p></header>
+  <article class="policy" lang="en"><h2>English</h2>
+    <p>CPU-GPU is a local Windows desktop monitor. It does not create an account, connect to a developer-operated cloud service, or send telemetry to the publisher.</p>
+    <h3>What the app reads</h3><p>When you press <b>Start</b>, the app reads CPU, memory, disk, and available NVIDIA GPU 0 readings. It also reads running process names, PIDs, memory use, and process start times to show the process list, evaluate process alert rules, and verify a selected graceful close request. Process details stay in memory for the active monitoring session and are excluded from saved metric history. The app does not read command lines, documents, file contents, prompts, or account credentials.</p>
+    <h3>Monitoring and storage</h3><p>Monitoring is off until you start it and stops when you press <b>Stop</b> or close the app. It does not run a persistent background monitor. GPU values are obtained only from a locally installed <code>nvidia-smi</code>; unavailable values are not fabricated as zero. Alert rules are stored locally when you choose <b>Apply &amp; save</b>. Metric samples and alert events stay in the current session. CSV export occurs only when you explicitly choose an export path.</p>
+    <h3>Notifications and deletion</h3><p>Optional Windows notifications are off by default and can be controlled in the app and Windows notification settings. The app itself sends no notification data to the publisher. Remove saved rules by clearing the app's local settings through Windows. Exported CSV files are stored where you choose and can be removed with File Explorer. Windows may retain local app data after uninstall until it is separately cleared.</p>
+    <p>Support: <a href="https://github.com/shihuiarenjinba-png/CPU-GPU/issues">GitHub Issues</a>. Please do not post private system information in a public issue.</p>
+  </article>
+  <div class="rule"></div>
+  <article class="policy" lang="ja"><h2>日本語</h2>
+    <p>CPU-GPUはWindows上でローカル動作するモニターです。アカウントを作成せず、開発元が運営するクラウドサービスへ接続せず、計測データを開発元へ送信しません。</p>
+    <h3>読み取る情報</h3><p>ユーザーが<b>計測開始</b>を押すと、CPU、メモリ、ディスク、および取得可能なNVIDIA GPU 0の値を読み取ります。プロセス一覧の表示、プロセス条件のアラート、および選択したアプリへの通常終了要求の確認に、実行中プロセスの名前、PID、メモリ使用量、起動時刻も読み取ります。プロセス詳細は監視中のメモリ上で扱い、保存する計測履歴には含めません。コマンドライン、文書、ファイル内容、プロンプト、アカウント認証情報は読み取りません。</p>
+    <h3>監視と保存</h3><p>監視はユーザーが開始するまで停止しており、<b>停止</b>を押すかアプリを閉じると終了します。常時バックグラウンドで監視しません。GPU値はローカルにインストールされた<code>nvidia-smi</code>から取得できる場合だけ表示し、取得できない値をゼロに置き換えません。アラートルールはユーザーが<b>設定を適用・保存</b>したとき端末内へ保存します。計測値と通知履歴は現在のセッション内に保持し、CSVはユーザーが保存先を選んで明示的に出力したときだけ作成します。</p>
+    <h3>通知と削除</h3><p>Windows通知は初期状態でオフです。アプリとWindowsの通知設定で制御できます。アプリから開発元へ通知内容を送信しません。保存したルールはWindowsからアプリのローカル設定を削除して消去できます。CSVは選択した場所からエクスプローラーで削除してください。アンインストール後もWindowsがローカルデータを保持する場合は、別途削除してください。</p>
+    <p>サポート: <a href="https://github.com/shihuiarenjinba-png/CPU-GPU/issues">GitHub Issues</a>。公開Issueに個人情報や非公開のシステム情報を投稿しないでください。</p>
+  </article><footer>Okinawa Desktop Tools · CPU-GPU</footer>
+</main></body></html>
