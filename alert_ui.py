@@ -17,6 +17,8 @@ from tkinter import messagebox, ttk
 from alert_engine import AlertEngine, Rule, default_rules, read_rules, save_rules, METRICS
 from dark_theme import BG, BORDER, CARD, MUTED, TEXT
 
+PACKAGE_APP_ID = "App"
+
 MESSAGES = {
     "ja": {
         "tab": "⚠ 通知とルール", "enable": "アラート有効", "windows": "Windows通知（任意）",
@@ -387,8 +389,7 @@ class AlertPanel:
                 from winotify import Notification
                 # Best-effort dispatch; OS notification settings or AppID registration
                 # may block the visual toast. Never claim delivery from .show().
-                Notification(app_id=("CPU GPU Monitor" if self.product == "CPU_GPU_Monitor"
-                                     else "AI PC Monitor"),
+                Notification(app_id=PACKAGE_APP_ID,
                              title="PC Alert", msg=text).show()
             except Exception:
                 try:

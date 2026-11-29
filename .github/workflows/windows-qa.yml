@@ -28,7 +28,7 @@ jobs:
       - name: Build unsigned QA EXE
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onefile --windowed --name CPU_GPU_Monitor_QA_UNSIGNED app.py
+          pyinstaller --noconfirm --clean --onefile --windowed --hidden-import winotify --name CPU_GPU_Monitor_QA_UNSIGNED app.py
           if (!(Test-Path "dist/CPU_GPU_Monitor_QA_UNSIGNED.exe")) { throw "EXE missing" }
           Get-FileHash "dist/CPU_GPU_Monitor_QA_UNSIGNED.exe" -Algorithm SHA256 | Format-List
       - name: Install Windows GUI QA dependencies

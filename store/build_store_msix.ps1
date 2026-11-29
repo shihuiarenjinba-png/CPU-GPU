@@ -28,6 +28,7 @@ if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
 & $Python -m PyInstaller --noconfirm --clean --onefile --windowed `
     --distpath $Dist --workpath (Join-Path $Out "pyinstaller") `
     --specpath $Out --icon (Join-Path $Assets "AppIcon.ico") `
+    --hidden-import winotify `
     --name "CPU_GPU_Monitor" (Join-Path $Repo "app.py")
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
