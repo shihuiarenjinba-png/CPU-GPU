@@ -19,9 +19,24 @@ from dark_theme import BG, BORDER, CARD, MUTED, TEXT
 
 PACKAGE_APP_ID = "App"
 
+
+def open_notification_settings() -> bool:
+    """Open the Windows page where users can allow or block app notifications."""
+    if sys.platform != "win32":
+        return False
+    opener = getattr(os, "startfile", None)
+    if opener is None:
+        return False
+    opener("ms-settings:notifications")
+    return True
+
 MESSAGES = {
     "ja": {
         "tab": "⚠ 通知とルール", "enable": "アラート有効", "windows": "Windows通知（任意）",
+        "notification_settings": "通知設定を開く",
+        "permission_note": "Windows側でもこのアプリの通知を許可してください。",
+        "settings_opened": "Windows通知設定を開きました。許可を確認してください。",
+        "settings_failed": "Windows通知設定を開けませんでした。Windowsの設定から許可してください。",
         "view_processes": "アプリ一覧へ",
         "save": "設定を適用・保存", "snooze": "10分停止", "resume": "停止を解除",
         "add": "ルール追加", "apply": "選択ルール更新", "delete": "ルール削除",
@@ -42,6 +57,10 @@ MESSAGES = {
     },
     "en": {
         "tab": "⚠ Alerts & rules", "enable": "Enable alerts", "windows": "Windows toasts (optional)",
+        "notification_settings": "Windows notification settings",
+        "permission_note": "Also allow notifications for this app in Windows Settings.",
+        "settings_opened": "Opened Windows notification settings. Check that this app is allowed.",
+        "settings_failed": "Could not open notification settings. Allow this app from Windows Settings.",
         "view_processes": "View apps",
         "save": "Apply & save settings", "snooze": "Snooze 10 min", "resume": "Resume",
         "add": "Add rule", "apply": "Update selected rule", "delete": "Delete rule",
@@ -105,6 +124,9 @@ class AlertPanel:
         self.enable_box.pack(side="left", padx=5)
         self.toasts_box = ttk.Checkbutton(self.top_row, variable=self.toasts_var)
         self.toasts_box.pack(side="left", padx=5)
+        self.notification_settings_button = ttk.Button(
+            self.top_row, command=self.open_notification_settings, style="Quiet.TButton")
+        self.notification_settings_button.pack(side="left", padx=5)
         self.save_button = ttk.Button(self.top_row, command=self.save, style="Primary.TButton")
         self.save_button.pack(side="left", padx=5)
         self.processes_button = None
@@ -117,6 +139,8 @@ class AlertPanel:
         self.resume_button = ttk.Button(self.top_row, command=self.resume, style="Quiet.TButton")
         self.resume_button.pack(side="left", padx=3)
 
+        self.permission_note = ttk.Label(self.tab, style="PanelText.TLabel")
+        self.permission_note.pack(anchor="w", pady=(2, 0))
         self.rules_title = ttk.Label(self.tab, style="PanelText.TLabel")
         self.rules_title.pack(anchor="w", pady=(5, 3))
         style = ttk.Style(root)
@@ -197,6 +221,14 @@ class AlertPanel:
     def w(self, key):
         return MESSAGES[self.get_lang()][key]
 
+    def open_notification_settings(self):
+        try:
+            if not open_notification_settings():
+                raise OSError("Windows notification settings are unavailable")
+            self.info_var.set(self.w("settings_opened"))
+        except (OSError, RuntimeError):
+            self.info_var.set(self.w("settings_failed"))
+
     def active_metric_severities(self):
         cards = {
             "cpu_percent": "cpu", "ai_cpu_high": "cpu",
@@ -221,6 +253,7 @@ class AlertPanel:
         lang = self.get_lang()
         self.tabs.tab(self.tab, text=self.w("tab"))
         for control, key in ((self.enable_box, "enable"), (self.toasts_box, "windows"),
+                             (self.notification_settings_button, "notification_settings"),
                              (self.save_button, "save"), (self.snooze_button, "snooze"),
                              (self.resume_button, "resume"), (self.edit_button, "apply"),
                              (self.add_button, "add"), (self.remove_button, "delete"),
@@ -229,6 +262,7 @@ class AlertPanel:
             control.configure(text=self.w(key))
         if self.processes_button is not None:
             self.processes_button.configure(text=self.w("view_processes"))
+        self.permission_note.configure(text=self.w("permission_note"))
         for key, label in self.field_labels.items():
             label.configure(text=self.w(key))
         for col, key in (("metric", "metric"), ("threshold", "threshold"),
@@ -365,7 +399,7 @@ class AlertPanel:
                 self.on_status(text)
             self.popup(text, event.kind == "RECOVERED")
             if self.toasts:
-                self.send_toast(text)
+                self.send_toast(text, event.kind == "RECOVERED")
 
     def popup(self, text, recovered=False):
         # Nonmodal in-app alert; cannot block the sampling loop. It is dismissible.
@@ -380,17 +414,17 @@ class AlertPanel:
         body.pack(fill="both", expand=True)
         toast.after(8500, lambda: toast.destroy() if toast.winfo_exists() else None)
 
-    def send_toast(self, text):
+    def send_toast(self, text, recovered=False):
         if sys.platform != "win32":
             self.info_var.set(self.w("blocked"))
             return
+        title = self.w("recovered") if recovered else self.w("alert")
         def work():
             try:
                 from winotify import Notification
                 # Best-effort dispatch; OS notification settings or AppID registration
                 # may block the visual toast. Never claim delivery from .show().
-                Notification(app_id=PACKAGE_APP_ID,
-                             title="PC Alert", msg=text).show()
+                Notification(app_id=PACKAGE_APP_ID, title=title, msg=text).show()
             except Exception:
                 try:
                     self.root.after(0, lambda: self.info_var.set(self.w("blocked")))

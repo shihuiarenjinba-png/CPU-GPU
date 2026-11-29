@@ -2,9 +2,10 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from store.build_store_package import load_config, validate_version
-from alert_ui import PACKAGE_APP_ID
+from alert_ui import PACKAGE_APP_ID, open_notification_settings
 
 
 class StoreReleaseTests(unittest.TestCase):
@@ -21,6 +22,16 @@ class StoreReleaseTests(unittest.TestCase):
     def test_notification_app_id_matches_manifest_identity(self):
         config = load_config(self.config_path)
         self.assertEqual(config["app_id"], PACKAGE_APP_ID)
+
+    @patch("alert_ui.os.startfile")
+    def test_notification_settings_opens_windows_page(self, startfile):
+        with patch("alert_ui.sys.platform", "win32"):
+            self.assertTrue(open_notification_settings())
+        startfile.assert_called_once_with("ms-settings:notifications")
+
+    def test_notification_settings_is_windows_only(self):
+        with patch("alert_ui.sys.platform", "linux"):
+            self.assertFalse(open_notification_settings())
 
     def test_store_version_rules(self):
         self.assertEqual(validate_version("1.0.0.0"), "1.0.0.0")
