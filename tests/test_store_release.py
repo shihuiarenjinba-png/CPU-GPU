@@ -16,7 +16,7 @@ class StoreReleaseTests(unittest.TestCase):
         self.assertEqual(config["identity_name"], "OkinawaDesktopTools.CPU-GPU")
         self.assertEqual(config["publisher"], "CN=46263F21-A700-41DB-8C9B-114C22FB82FC")
         self.assertEqual(config["store_product_id"], "9P8RHDR256TM")
-        self.assertEqual(config["store_version"], "UNKNOWN_HOLD")
+        self.assertEqual(config["store_version"], "1.0.0.0")
 
     def test_notification_app_id_matches_manifest_identity(self):
         config = load_config(self.config_path)

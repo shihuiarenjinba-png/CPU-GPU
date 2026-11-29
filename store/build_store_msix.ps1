@@ -1,11 +1,12 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$Python = "python",
-    [string]$CertificateThumbprint = ""
+    [string]$CertificateThumbprint = "",
+    [string]$OutputDirectory = ""
 )
 $ErrorActionPreference = "Stop"
 $Repo = Split-Path -Parent $PSScriptRoot
-$Out = Join-Path $PSScriptRoot "release_out"
+$Out = if ($OutputDirectory) { [System.IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $PSScriptRoot "release_out" }
 $Assets = Join-Path $Out "assets"
 $Layout = Join-Path $Out "layout"
 $Unpacked = Join-Path $Out "unpacked"
@@ -22,7 +23,7 @@ foreach ($Path in @($Assets, $Layout, $Unpacked, $Dist, $Temp)) {
 }
 
 & $Python $Builder assets --config $Config --out $Assets
-& $Python -c "import tempfile,unittest; tempfile.tempdir=r'$Temp'; r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover(r'$Repo\tests')); raise SystemExit(not r.wasSuccessful())"
+& $Python -c "import os,sys,tempfile,unittest; os.chdir(r'$Repo'); sys.path.insert(0,r'$Repo'); tempfile.tempdir=r'$Temp'; r=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover(r'$Repo\tests')); raise SystemExit(not r.wasSuccessful())"
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
 
 & $Python -m PyInstaller --noconfirm --clean --onefile --windowed `
