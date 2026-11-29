@@ -7,6 +7,7 @@ independently. No network calls.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -18,6 +19,45 @@ from alert_engine import AlertEngine, Rule, default_rules, read_rules, save_rule
 from dark_theme import BG, BORDER, CARD, MUTED, TEXT
 
 PACKAGE_APP_ID = "App"
+_TOAST_DISPATCH_LOCK = threading.Lock()
+
+
+def _run_powershell_hidden(*, file="", command=""):
+    """Dispatch winotify PowerShell without creating or foregrounding a console."""
+    if sys.platform != "win32" or bool(file) == bool(command):
+        return
+    args = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive",
+            "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass"]
+    args.extend(["-File", file] if file else ["-Command", command])
+    startupinfo = subprocess.STARTUPINFO()
+    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startupinfo.wShowWindow = 0  # SW_HIDE
+    subprocess.Popen(
+        args,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        startupinfo=startupinfo,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+
+
+def show_windows_toast(title: str, message: str):
+    """Use winotify's toast builder while forcing its PowerShell child hidden."""
+    if sys.platform != "win32":
+        return
+    import winotify
+    from winotify import Notification
+
+    # winotify 1.1.0 starts PowerShell without CREATE_NO_WINDOW. Replace only
+    # its launcher while building/showing a toast, and serialize the brief swap.
+    with _TOAST_DISPATCH_LOCK:
+        original_launcher = winotify._run_ps
+        winotify._run_ps = _run_powershell_hidden
+        try:
+            Notification(app_id=PACKAGE_APP_ID, title=title, msg=message).show()
+        finally:
+            winotify._run_ps = original_launcher
 
 
 def open_notification_settings() -> bool:
@@ -421,10 +461,9 @@ class AlertPanel:
         title = self.w("recovered") if recovered else self.w("alert")
         def work():
             try:
-                from winotify import Notification
                 # Best-effort dispatch; OS notification settings or AppID registration
                 # may block the visual toast. Never claim delivery from .show().
-                Notification(app_id=PACKAGE_APP_ID, title=title, msg=text).show()
+                show_windows_toast(title, text)
             except Exception:
                 try:
                     self.root.after(0, lambda: self.info_var.set(self.w("blocked")))

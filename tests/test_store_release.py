@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from store.build_store_package import load_config, validate_version
-from alert_ui import PACKAGE_APP_ID, open_notification_settings
+from alert_ui import (PACKAGE_APP_ID, _run_powershell_hidden,
+                      open_notification_settings, show_windows_toast)
 
 
 class StoreReleaseTests(unittest.TestCase):
@@ -32,6 +33,24 @@ class StoreReleaseTests(unittest.TestCase):
     def test_notification_settings_is_windows_only(self):
         with patch("alert_ui.sys.platform", "linux"):
             self.assertFalse(open_notification_settings())
+
+    def test_toast_uses_hidden_power_shell_launcher(self):
+        with patch("alert_ui.sys.platform", "win32"), \
+             patch("alert_ui._run_powershell_hidden") as hidden_launcher:
+            show_windows_toast("Alert", "Test")
+        hidden_launcher.assert_called_once()
+
+    def test_hidden_power_shell_does_not_create_console(self):
+        startupinfo = type("StartupInfo", (), {"dwFlags": 0, "wShowWindow": 1})()
+        with patch("alert_ui.sys.platform", "win32"), \
+             patch("alert_ui.subprocess.STARTUPINFO", return_value=startupinfo, create=True), \
+             patch("alert_ui.subprocess.STARTF_USESHOWWINDOW", 1, create=True), \
+             patch("alert_ui.subprocess.CREATE_NO_WINDOW", 0x08000000, create=True), \
+             patch("alert_ui.subprocess.Popen") as popen:
+            _run_powershell_hidden(command="Write-Output test")
+        self.assertEqual(startupinfo.dwFlags, 1)
+        self.assertEqual(startupinfo.wShowWindow, 0)
+        self.assertEqual(popen.call_args.kwargs["creationflags"], 0x08000000)
 
     def test_store_version_rules(self):
         self.assertEqual(validate_version("1.0.0.0"), "1.0.0.0")
