@@ -178,6 +178,13 @@ def source_ui(kind: str, folder: Path) -> dict:
                     **capture(hwnd, alert_file), "locale": lang,
                     "view": "editable_alert_rules", "windows_toast_verified": False
                 })
+                assert panel.processes_button is not None, "Alert view needs a route to the process list"
+                panel.processes_button.invoke()
+                root.update()
+                process_tab = (controller.process_tab if kind == "cpu"
+                               else controller.pages["process"])
+                assert controller.tabs.select() == str(process_tab), "Alert view did not open the process list"
+                result["alert_to_process_view"] = "PASS"
                 controller.tabs.select(0)
                 root.update()
         result["language_toggle"] = True

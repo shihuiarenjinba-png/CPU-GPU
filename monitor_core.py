@@ -59,13 +59,14 @@ def sample(*, disk: str | Path | None = None, gpu_reader=gpu_snapshot) -> dict:
     mem = psutil.virtual_memory()
     disk_usage = psutil.disk_usage(str(disk or Path.home()))
     processes = []
-    for process in psutil.process_iter(["pid", "name", "memory_info"]):
+    for process in psutil.process_iter(["pid", "name", "memory_info", "create_time"]):
         try:
             info = process.info
             mi = info.get("memory_info")
             if not mi:
                 continue
             processes.append({"pid": int(info["pid"]), "name": str(info.get("name") or ""),
+                              "create_time": float(info["create_time"]),
                               "memory_mib": round(mi.rss / 1048576, 1)})
         except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess,
                 PermissionError, OSError, KeyError, ValueError):

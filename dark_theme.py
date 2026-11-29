@@ -115,6 +115,16 @@ def apply_theme(root: tk.Tk, accent: str = CYAN) -> ttk.Style:
     style.configure("TProgressbar", troughcolor=SURFACE, background=accent,
                     borderwidth=0, thickness=8)
     style.configure("TSeparator", background=BORDER)
+    style.configure("Treeview", background=SOFT, fieldbackground=SOFT,
+                    foreground=TEXT, rowheight=28, bordercolor=BORDER,
+                    lightcolor=BORDER, darkcolor=BORDER)
+    style.configure("Treeview.Heading", background=CARD, foreground=accent,
+                    font=(FONT, 10, "bold"), relief="flat")
+    style.map("Treeview", background=[("selected", accent)],
+              foreground=[("selected", BG)])
+    style.configure("Vertical.TScrollbar", background=BORDER,
+                    troughcolor=SOFT, bordercolor=SOFT, arrowcolor=TEXT,
+                    darkcolor=BORDER, lightcolor=BORDER)
     root.option_add("*TCombobox*Listbox.background", SURFACE)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
     root.option_add("*TCombobox*Listbox.selectBackground", accent)

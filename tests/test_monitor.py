@@ -30,7 +30,8 @@ class MonitorTests(unittest.TestCase):
 
     def test_local_snapshot_and_process_memory(self):
         process = SimpleNamespace(info={
-            "pid": 8, "name": "game.exe", "memory_info": SimpleNamespace(rss=10485760)})
+            "pid": 8, "name": "game.exe", "create_time": 123.0,
+            "memory_info": SimpleNamespace(rss=10485760)})
         fake = Mock()
         fake.cpu_percent.return_value = 82.0
         fake.virtual_memory.return_value = SimpleNamespace(percent=60.0, used=60, total=100)

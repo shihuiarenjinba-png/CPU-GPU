@@ -9,27 +9,32 @@ from tkinter import filedialog, messagebox, ttk
 from monitor_core import Monitor, export_csv
 from telemetry_plot import draw_telemetry
 from alert_ui import AlertPanel
+from process_control import request_graceful_close
 from dark_theme import CYAN, SOFT, apply_theme, dark_text, header, metric
 
 WORDS = {
     "ja": {
         "title": "CPU・GPU モニター — ローカル計測", "overview": "概要",
         "processes": "メモリ使用量上位", "start": "計測開始", "stop": "停止",
+        "close_app": "選択アプリに終了を依頼", "process_hint": "対象を選択して終了要求。強制終了はしません。",
         "export": "履歴をCSV保存", "clear": "履歴消去", "language": "English",
         "off": "停止中（自動計測しません）", "on": "計測中（2秒ごと）",
         "cpu": "CPU使用率", "ram": "メモリ使用率", "disk": "ディスク使用率",
         "gpu": "GPU使用率（NVIDIA GPU 0のみ）", "vram": "VRAM使用量",
         "alert_warning": "注意中", "alert_critical": "重大警告",
         "temp": "GPU温度", "unsupported": "取得不可", "history": "履歴件数",
-        "process_head": "PID    メモリ(MiB)    プロセス名", "notice":
+        "process_head": "計測開始中のプロセス一覧。対象を選んで終了を依頼できます。", "notice":
         "GPU値は対応するnvidia-smiがある場合のみ表示。CPU温度は未対応。\n"
         "AI使用状況の判定・通信・ファイル内容の検査は行いません。",
         "no_data": "保存する履歴がありません", "saved": "CSVを保存しました",
+        "close_confirm": "選択したアプリに終了を依頼しますか？未保存の作業がある場合、アプリ側で保存確認が表示されることがあります。",
+        "closed": "アプリが終了しました", "close_result": "終了要求の結果",
         "confirm": "既存のファイルを上書きしますか？", "error": "エラー",
     },
     "en": {
         "title": "CPU / GPU Monitor — local only", "overview": "Overview",
         "processes": "Top memory processes", "start": "Start monitoring", "stop": "Stop",
+        "close_app": "Request app close", "process_hint": "Select an app and request a graceful close. Never force-killed.",
         "export": "Export CSV", "clear": "Clear history", "language": "日本語",
         "off": "Stopped (no automatic sampling)", "on": "Running (every 2 seconds)",
         "cpu": "CPU usage", "ram": "RAM usage", "disk": "Disk usage",
@@ -40,6 +45,8 @@ WORDS = {
         "GPU readings require compatible nvidia-smi. CPU temperature is unsupported.\n"
         "This tool does not infer AI usage, access file contents, or connect to a server.",
         "no_data": "No history to export", "saved": "CSV exported",
+        "close_confirm": "Ask the selected app to close? If work is unsaved, the app may ask whether to save it.",
+        "closed": "The app closed", "close_result": "Close request result",
         "confirm": "Overwrite existing file?", "error": "Error",
     },
 }
@@ -89,7 +96,8 @@ class Application:
                   padding=(19, 1)).pack(anchor="w", before=self.tabs)
         self.alert_panel = AlertPanel(root, self.tabs, "CPU_GPU_Monitor",
                                       lambda: self.lang, accent=CYAN,
-                                      on_status=self.alert_text.set)
+                                      on_status=self.alert_text.set,
+                                      on_processes=lambda: self.tabs.select(self.process_tab))
 
         self.values = {}
         self.row_labels = {}
@@ -116,9 +124,23 @@ class Application:
         self.notice.pack(anchor="w", pady=(12, 0))
         self.process_head = ttk.Label(self.process_tab, style="PanelText.TLabel")
         self.process_head.pack(anchor="w", pady=(2, 12))
-        self.process_text = tk.Text(self.process_tab, wrap="none", height=12, state="disabled")
-        dark_text(self.process_text)
-        self.process_text.pack(fill="both", expand=True, pady=8)
+        process_holder = ttk.Frame(self.process_tab, style="Panel.TFrame")
+        process_holder.pack(fill="both", expand=True, pady=8)
+        self.process_table = ttk.Treeview(process_holder, columns=("pid", "memory", "name"),
+                                          show="headings", height=6, selectmode="browse")
+        self.process_table.column("pid", width=90, anchor="e")
+        self.process_table.column("memory", width=130, anchor="e")
+        self.process_table.column("name", width=400, anchor="w")
+        process_scroll = ttk.Scrollbar(process_holder, orient="vertical",
+                                       command=self.process_table.yview)
+        self.process_table.configure(yscrollcommand=process_scroll.set)
+        self.process_table.pack(side="left", fill="both", expand=True)
+        process_scroll.pack(side="right", fill="y")
+        self.process_hint = ttk.Label(self.process_tab, style="PanelText.TLabel")
+        self.process_hint.pack(anchor="w", pady=(2, 5))
+        self.close_process_button = ttk.Button(self.process_tab, command=self.close_selected_process,
+                                               style="Quiet.TButton")
+        self.close_process_button.pack(anchor="e")
         self.translate()
         self.root.after(250, self.poll)
 
@@ -138,6 +160,11 @@ class Application:
         self.alert_panel.refresh_locale()
         self.notice.configure(text=self.w("notice"))
         self.process_head.configure(text=self.w("process_head"))
+        self.process_table.heading("pid", text="PID")
+        self.process_table.heading("memory", text=("メモリ (MiB)" if self.lang == "ja" else "RAM (MiB)"))
+        self.process_table.heading("name", text=("プロセス名" if self.lang == "ja" else "Process"))
+        self.process_hint.configure(text=self.w("process_hint"))
+        self.close_process_button.configure(text=self.w("close_app"))
         for key, label in self.row_labels.items():
             label.configure(text=self.w(key))
         self.refresh()
@@ -179,12 +206,7 @@ class Application:
                                        if isinstance(temperature, (int, float)) else missing)
         self.values["history"].configure(text=str(len(self.monitor.history)))
         self.update_alert_visuals()
-        lines = [f"{p['pid']:<9} {p['memory_mib']:>10.1f}    {p['name']}"
-                 for p in d.get("top_processes", [])]
-        self.process_text.configure(state="normal")
-        self.process_text.delete("1.0", "end")
-        self.process_text.insert("1.0", "\n".join(lines))
-        self.process_text.configure(state="disabled")
+        self.refresh_process_table(d.get("top_processes", []))
         self.draw_live_chart()
 
     def update_alert_visuals(self):
@@ -203,6 +225,34 @@ class Application:
             caption.configure(text=f"{self.w(key)}  •  {label}",
                               style=f"{level.title()}.Caption.TLabel")
             value.configure(style=f"{level.title()}.Value.TLabel")
+
+    def refresh_process_table(self, processes):
+        selected = self.process_table.selection()
+        keep = selected[0] if selected else None
+        self.process_table.delete(*self.process_table.get_children())
+        for index, process in enumerate(processes):
+            pid, created = process.get("pid"), process.get("create_time")
+            if pid is None or int(pid) <= 4 or created is None:
+                continue
+            self.process_table.insert("", "end", iid=f"{pid}-{int(float(created) * 1000)}",
+                values=(pid, f"{process.get('memory_mib', 0):.1f}", process.get("name", "")),
+                tags=(f"{pid}|{created}|{process.get('name', '')}",))
+        if keep and self.process_table.exists(keep):
+            self.process_table.selection_set(keep)
+
+    def close_selected_process(self):
+        selected = self.process_table.selection()
+        if not selected:
+            return
+        item = self.process_table.item(selected[0])
+        pid, created, name = self.process_table.item(selected[0], "tags")[0].split("|", 2)
+        if not messagebox.askyesno(self.w("close_result"),
+                                   f"{name} (PID {pid})\n\n{self.w('close_confirm')}", parent=self.root):
+            return
+        status, detail = request_graceful_close(int(pid), name, float(created))
+        if status == "closed":
+            self.process_table.delete(selected[0])
+        messagebox.showinfo(self.w("close_result"), detail, parent=self.root)
 
     def draw_live_chart(self):
         draw_telemetry(self.live_chart, self.monitor.history,

@@ -20,6 +20,7 @@ from dark_theme import BG, BORDER, CARD, MUTED, TEXT
 MESSAGES = {
     "ja": {
         "tab": "⚠ 通知とルール", "enable": "アラート有効", "windows": "Windows通知（任意）",
+        "view_processes": "アプリ一覧へ",
         "save": "設定を適用・保存", "snooze": "10分停止", "resume": "停止を解除",
         "add": "ルール追加", "apply": "選択ルール更新", "delete": "ルール削除",
         "rules": "監視ルール：項目を選び条件を編集できます",
@@ -39,6 +40,7 @@ MESSAGES = {
     },
     "en": {
         "tab": "⚠ Alerts & rules", "enable": "Enable alerts", "windows": "Windows toasts (optional)",
+        "view_processes": "View apps",
         "save": "Apply & save settings", "snooze": "Snooze 10 min", "resume": "Resume",
         "add": "Add rule", "apply": "Update selected rule", "delete": "Delete rule",
         "rules": "Alert rules: select and edit a condition",
@@ -80,13 +82,15 @@ METRIC_TEXT = {
 
 
 class AlertPanel:
-    def __init__(self, root, tabs, product: str, get_lang, *, accent: str, on_status=None):
+    def __init__(self, root, tabs, product: str, get_lang, *, accent: str,
+                 on_status=None, on_processes=None):
         self.root = root
         self.tabs = tabs
         self.product = product
         self.get_lang = get_lang
         self.accent = accent
         self.on_status = on_status
+        self.on_processes = on_processes
         self.rules, self.enabled, self.toasts = read_rules(product)
         self.engine = AlertEngine(self.rules)
         self.tab = ttk.Frame(tabs, style="Panel.TFrame", padding=9)
@@ -101,6 +105,11 @@ class AlertPanel:
         self.toasts_box.pack(side="left", padx=5)
         self.save_button = ttk.Button(self.top_row, command=self.save, style="Primary.TButton")
         self.save_button.pack(side="left", padx=5)
+        self.processes_button = None
+        if on_processes is not None:
+            self.processes_button = ttk.Button(self.top_row, command=on_processes,
+                                               style="Quiet.TButton")
+            self.processes_button.pack(side="right", padx=5)
         self.snooze_button = ttk.Button(self.top_row, command=self.snooze)
         self.snooze_button.pack(side="left", padx=5)
         self.resume_button = ttk.Button(self.top_row, command=self.resume, style="Quiet.TButton")
@@ -216,6 +225,8 @@ class AlertPanel:
                              (self.rule_box, "enabled"), (self.rules_title, "rules"),
                              (self.log_title, "history")):
             control.configure(text=self.w(key))
+        if self.processes_button is not None:
+            self.processes_button.configure(text=self.w("view_processes"))
         for key, label in self.field_labels.items():
             label.configure(text=self.w(key))
         for col, key in (("metric", "metric"), ("threshold", "threshold"),
